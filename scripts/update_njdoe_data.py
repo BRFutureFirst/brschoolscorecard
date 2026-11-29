@@ -1274,7 +1274,16 @@ def is_hs(dkey: str, info: dict) -> bool:
     return norm(info.get("gradeSpan", "")).endswith("12")
 
 
-def build_benchmarks(paths: list[Path]) -> tuple[list[dict], dict]:
+SOMERSET = "35"  # NJ county code prefix of every Somerset County district code
+MIN_COUNTY_N = 5
+
+
+def mean_of(vals: list[float]) -> float:
+    m = sum(vals) / len(vals)
+    return round(m, 1) if abs(m) < 1000 else round(m)
+
+
+def build_benchmarks(paths: list[Path]) -> tuple[list[dict], dict, dict, set]:
     out = []
     extracts = [load_extract(p) for p in sorted(paths)]
     # District facts from every year, newest winning: some years lack a usable
@@ -1314,6 +1323,10 @@ def build_benchmarks(paths: list[Path]) -> tuple[list[dict], dict]:
                     "median": values[len(values) // 2],
                     "ranks": {d: 1 + sum(better(x, v) for x in values) for d, v in pool if d in DISTRICTS},
                 }
+                # Somerset County average: simple mean of the county's districts in this pool.
+                county = [v for d, v in pool if d.startswith(SOMERSET + "-")]
+                if len(county) >= MIN_COUNTY_N:
+                    rec["somerset"], rec["somersetN"] = mean_of(county), len(county)
                 if m == "elaMath" and group == "All Students" and universe == "k12":
                     top_sets[year] = [{"districtCode": d, "name": title_case(k12_known.get(d, {}).get("name", d)), "value": v}
                                       for d, v in pool[:TOP_N]]
@@ -1333,9 +1346,11 @@ def build_benchmarks(paths: list[Path]) -> tuple[list[dict], dict]:
             "Computed from every district-level row in NJDOE's district file for that year; suppressed values are excluded.",
             "District-level files start in 2016-17, so statewide benchmarks start then.",
             "ELA + Math proficiency is the simple average of a district's ELA and Math rates; its K-12 Top 20 defines the 'Top 20 districts' used for spending comparisons.",
+            f"somerset = simple (unweighted) mean of the Somerset County districts in the same pool (K-12 districts by default; districts with a high school for AP/SAT/graduation), when at least {MIN_COUNTY_N} reported.",
         ],
     }
-    return out, meta, top_sets
+    somerset_k12 = {d for d, i in k12_known.items() if d.startswith(SOMERSET + "-") and is_k12(d, i)}
+    return out, meta, top_sets, somerset_k12
 
 
 def top20_spending(all_spending: list[dict], top_sets: dict[str, list[dict]]) -> tuple[list[dict], dict]:
@@ -1370,6 +1385,25 @@ def top20_spending(all_spending: list[dict], top_sets: dict[str, list[dict]]) ->
             out.append(rec)
             used[year] = ty
     return out, used
+
+
+def somerset_spending(all_spending: list[dict], members: set) -> list[dict]:
+    """Simple mean of Somerset County K-12 districts, per spending year and indicator."""
+    by_key: dict[tuple, list] = defaultdict(list)
+    for r in all_spending:
+        if r["entity"] in members:
+            by_key[(r["year"], r["metric"])].append(r)
+    out = []
+    for (year, metric), rows in sorted(by_key.items()):
+        rec = {"year": year, "entity": "SOMERSET_AVG", "metric": metric, "n": len(rows),
+               "basis": "actual" if all(r["basis"] == "actual" for r in rows) else "budgeted"}
+        for f in ("value", "pct", "share"):
+            vals = [r[f] for r in rows if r.get(f) is not None]
+            if len(vals) >= MIN_COUNTY_N:
+                rec[f] = mean_of(vals)
+        if "value" in rec or "pct" in rec:
+            out.append(rec)
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -1579,7 +1613,7 @@ def main(argv=None) -> int:
                     failures.append(f"ufb/{edition}")
 
     extract_files = sorted(EXTRACT_DIR.glob("*.json.gz"))
-    benchmarks, bench_meta, top_sets = build_benchmarks(sorted(STATEWIDE_DIR.glob("*.json.gz")))
+    benchmarks, bench_meta, top_sets, somerset_k12 = build_benchmarks(sorted(STATEWIDE_DIR.glob("*.json.gz")))
     if not extract_files:
         LOG.error("No extracts in %s; nothing to build.", EXTRACT_DIR)
         return 1
@@ -1596,6 +1630,7 @@ def main(argv=None) -> int:
     spending = [r for r in all_spending if r["entity"] in DISTRICTS or (
         not r["entity"][:2].isdigit() and (not r["entity"].startswith("GROUP_") or r["entity"].split(":")[1] in groups))]
     spending += top20_spend
+    spending += somerset_spending(all_spending, somerset_k12)
     ufb_spending, budget = ufb.normalize([tges.load(p) for p in sorted(UFB_EXTRACT_DIR.glob("*.json.gz"))])
     spending = ufb.merge_spending(spending, ufb_spending)
 
@@ -1644,6 +1679,12 @@ def main(argv=None) -> int:
             "latestActualYear": max((r["year"] for r in spending if r["basis"] == "actual" and r["metric"] == "budgetaryCost"
                                      and r["entity"] == TARGET_DISTRICT), default=None),
             "budgetSource": ufb.INDEX_URL,
+            "somerset": {
+                "entity": "SOMERSET_AVG",
+                "label": "Somerset County average",
+                "definition": "Simple (unweighted) average of the Somerset County K-12 school districts in NJDOE's Taxpayers' Guide.",
+                "members": sorted(somerset_k12),
+            },
             "top20": {
                 "entity": "TOP20_MEDIAN",
                 "label": "Top 20 districts (median)",
@@ -1671,7 +1712,7 @@ def main(argv=None) -> int:
     if spending:
         names = {c: d["name"] for c, d in DISTRICTS.items()} | {
             tges.STATE_AVG: "Statewide average", tges.STATE_MEDIAN: "Statewide median",
-            "TOP20_MEDIAN": "Top 20 districts (median)"}
+            "TOP20_MEDIAN": "Top 20 districts (median)", "SOMERSET_AVG": "Somerset County average"}
         labels = meta["spending"]["metrics"]
         df = pd.DataFrame(spending)
         df.insert(2, "entityName", df["entity"].map(

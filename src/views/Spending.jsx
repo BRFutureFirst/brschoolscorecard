@@ -223,7 +223,8 @@ export default function Spending({ data }) {
   const str = val(year, TARGET, 'studentTeacherRatio', false), strP = peerAvg(year, 'studentTeacherRatio', false)
   const staffTake = str != null ? `BRRSD has ${fmt(str)} students per teacher in ${year}${strP != null ? `, vs. ${fmt(strP)} for its K-12 neighbors` : ''} (lower = more teachers per student).` : null
   const bcrY = rankOf(year, 'budgetaryCost')
-  const detailTake = bcrY ? `On budgetary cost per pupil, BRRSD ranks ${bcrY[0]} of ${bcrY[1]} large K-12 districts in ${year} (1 = lowest cost).` : null
+  const detailTake = bcrY ? `On budgetary cost per pupil, BRRSD ranks ${bcrY[0]} of ${bcrY[1]} large K-12 districts in ${year} (1 = lowest cost).`
+    : `NJDOE hasn't ranked districts for ${year} yet; budgetary cost per pupil was ${money(val(year, TARGET, 'budgetaryCost', false))}.`
 
   return (
     <div className="space-y-5">

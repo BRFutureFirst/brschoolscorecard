@@ -14,6 +14,7 @@ export default function MetricTooltip({ term, children }) {
   const [pos, setPos] = useState(null)
   const btn = useRef(null)
   const tip = useRef(null)
+  const pressing = useRef(false)
   const id = useId()
 
   const place = useCallback(() => {
@@ -51,8 +52,10 @@ export default function MetricTooltip({ term, children }) {
     <>
       <button ref={btn} type="button" className="term" aria-describedby={open ? id : undefined} aria-expanded={open}
         onMouseEnter={() => canHover() && setOpen(true)} onMouseLeave={() => canHover() && setOpen(false)}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        onClick={(e) => { e.stopPropagation(); setOpen((o) => (canHover() ? true : !o)) }}>
+        onPointerDown={() => { pressing.current = true }}
+        // Keyboard focus opens it; a tap or click is handled by onClick alone (focus fires first on touch).
+        onFocus={() => { if (!pressing.current) setOpen(true) }} onBlur={() => setOpen(false)}
+        onClick={(e) => { e.stopPropagation(); pressing.current = false; setOpen((o) => (canHover() ? true : !o)) }}>
         {children ?? entry.title}
         <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" className="term-icon">
           <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" strokeWidth="1.5" />

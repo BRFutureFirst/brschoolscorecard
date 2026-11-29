@@ -20,7 +20,7 @@ const snapshot = () => location.search
 
 const params = () => new URLSearchParams(location.search)
 function write(p, { push = false, hash } = {}) {
-  const q = p.toString()
+  const q = p.toString().replace(/%2C/gi, ',') // keep lists readable in shared links
   const h = hash === undefined ? location.hash : hash ? `#${hash}` : ''
   const url = `${location.pathname}${q ? `?${q}` : ''}${h}`
   if (url !== `${location.pathname}${location.search}${location.hash}`) history[push ? 'pushState' : 'replaceState'](null, '', url)

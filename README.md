@@ -31,13 +31,24 @@ Cloudflare Pages sees the push → rebuilds and redeploys the static React site
 | Staffing | Teachers, administrators, enrollment, student-to-staff ratios |
 | High school | AP/IB course participation, students scoring 3+ on an AP exam, dual enrollment, SAT averages and benchmark rates, and NJ 4- and 5-year adjusted cohort graduation rates, with state comparisons (`highschool.csv`) |
 | Top 20 benchmarks | Every NJ district ranked each year (2016-17 →) on ELA, Math, Science, Algebra I, Grades 5-8 Math, mSGP, chronic absenteeism, AP/IB participation, AP scores of 3+, dual enrollment, SAT average and 4- and 5-year graduation rates, by subgroup; Top 20 / Top 10 cutoffs, median, best, and the 20 leading districts |
+| Somerset County | Simple average of Somerset County's K-12 districts for every benchmark (`somerset` on each benchmark record) and every spending indicator (entity `SOMERSET_AVG`) |
 | Budgets | User-Friendly Budget summaries: operating budget, tax levy, state aid, benefits, 30 budget lines, enrollment and estimated tax rates, 2018-19 → the newest proposed budget |
 | Spending | NJDOE Taxpayers' Guide (TGES) indicators 1-19 + total spending, 2014-15 → latest budget year, with state and comparison-group averages and NJDOE ranks |
 | Subgroups | All Students, Economically Disadvantaged, Students with Disabilities |
 
 ## Dashboard views
 
-1. **District Overview**: proficiency trend across PARCC, the waiver gap and NJSLA, with change vs. the 2018-19 baseline and the Top 20 cutoff (or state average) as the reference line.
+The Overview opens with a **Start here** panel that sends each visitor to a focused view:
+
+- **My Child's School** (`?view=school&school=065`): one school's proficiency by grade, its trend vs. the state for the same grades, how it compares with the district's other schools at the same level, student groups, chronic absenteeism and mSGP, its K-12 feeder pathway, and a "follow a class" chart that tracks each graduating class through the schools on that path.
+- **Taxpayer View** (`?view=fiscal`): budgetary cost per pupil and administration cost vs. the Top 20 median, Somerset County and the state; a cost-vs-results scatter (cost per pupil against average ELA + Math proficiency); cost over time; where each dollar goes; and the school tax levy with per-town tax rates.
+- **Moving Here?** (`?view=snapshot`): a one-page district snapshot (enrollment, graduation rate, SAT, cost per pupil), how BRRSD compares with Somerset County, the state and the Top 20 cutoff, and the full feeder pathway (`&path=048` highlights one path).
+
+The feeder pattern lives in `src/data/feeders.js` (2026-27 arrangement: 7 primaries K-3 → Hillside or Eisenhower 4-5 → BRMS 6-8 → BRHS 9-12). Edit it if the district changes assignments. NJDOE results through 2024-25 reflect the earlier K-4 / 5-6 / 7-8 grades, which the cohort chart uses.
+
+The full data views:
+
+1. **District Overview**: proficiency trend across PARCC, the waiver gap and NJSLA, with change vs. the 2018-19 baseline and the selected comparison lines.
 2. **Top 20 Goal**: BRRSD's statewide rank and distance to the Top 20 cutoff on every measure (state tests, high school AP/SAT/graduation, attendance), neighbors vs. the cutoff, rank over time, and the districts currently in the Top 20.
 3. **Neighbor Recovery**: change in proficiency per year since 2021-22, and share of the pandemic drop recovered, vs. peers.
 4. **Growth (mSGP)**: mSGP by grade against the state median of 50, with grades below 50 flagged.
@@ -46,6 +57,18 @@ Cloudflare Pages sees the push → rebuilds and redeploys the static React site
 7. **Spending vs. Peers**: classroom instruction, support services, administration, operations and extracurricular spending as a % of budgetary cost (or $ per pupil), compared with the peers, the median of the Top 20 achieving districts, the state average and the K-12 3,501+ group average; a variance table (BRRSD minus the peer average, Top 20 median and state average, in $ and %), with administration cost per pupil highlighted; trends since 2014-15; staff ratios and median salaries; a table of every TGES indicator with BRRSD's NJDOE rank.
 
 Every chart has **CSV / JSON download** buttons and a table view. Full CSVs are in `public/data/exports/`.
+
+### Reading and sharing
+
+- **Headlines**: every chart opens with a one-sentence takeaway computed from the data on screen, so it updates with each refresh and each filter.
+- **Glossary tooltips**: dotted-underlined terms (NJSLA, mSGP, chronic absenteeism, DFG, budgetary cost per pupil, Top 20, Somerset average…) explain themselves on hover, keyboard focus or tap. Definitions are in `src/lib/glossary.js`.
+- **Data-gap notes**: charts call out the 2019-20/2020-21 test waivers, suppressed small groups (`–`) and budgeted (not yet audited) years.
+- **Compare with**: a multi-select toggle (Top 20, NJ state average, neighbor average, Somerset County average, plus NJDOE's K-12 3,501+ group on spending) draws the chosen benchmark lines on the proficiency and spending charts. NJDOE's District Factor Groups were retired, so Somerset County is used instead.
+- **Shareable URLs**: every view and filter is in the query string (`?view=spending&year=2024-25&cmp=top20,somerset`), so a bookmark or shared link reopens exactly what was on screen. **Copy link** on each chart adds `#chart-…` to jump to that chart. Old `#achievement`-style links still work.
+- **Phones**: below the `md` breakpoint, tables become summary cards (latest value, change since the first year, sparkline).
+- **Data source & methodology**: a collapsible panel at the end of every view.
+
+Code layout: `src/views/` (one file per view), `src/components/` (cards, tooltips, toggle, feeder tracker), `src/lib/` (URL state, benchmarks, formatting, headline helpers).
 
 ## Local development
 

@@ -44,4 +44,6 @@ export function schoolList(schools) {
     .sort((a, b) => ORDER.indexOf(a.stage) - ORDER.indexOf(b.stage) || a.name.localeCompare(b.name))
 }
 
-export const SHORT_NAME = (name) => name.replace(/ (Primary|Intermediate|Regional Middle|Middle|High) School$/, '').replace(/^Bridgewater-Raritan$/, 'BR')
+export const SHORT_NAME = (name) => (name.startsWith('Bridgewater-Raritan')
+  ? name.replace('Bridgewater-Raritan', 'BR').replace(' Regional', '')
+  : name.replace(/ (Primary|Intermediate) School$/, ''))

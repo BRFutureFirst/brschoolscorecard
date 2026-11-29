@@ -167,9 +167,9 @@ export function Stat({ label, value, delta, note, deltaLabel, lowerIsBetter = fa
 
 export function Control({ label, value, onChange, options }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-secondary">
-      <span>{label}</span>
-      <select className="select" value={value} onChange={(e) => onChange(e.target.value)}>
+    <label className="flex items-center gap-2 text-sm text-secondary min-w-0 max-w-full">
+      <span className="shrink-0">{label}</span>
+      <select className="select min-w-0 max-w-full" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (typeof o === 'string'
           ? <option key={o} value={o}>{o}</option>
           : <option key={o.value} value={o.value}>{o.label}</option>))}

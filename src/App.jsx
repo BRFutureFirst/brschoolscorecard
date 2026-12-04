@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import MethodologyDrawer from './components/MethodologyDrawer.jsx'
 import { ToastHost } from './components/Toast.jsx'
-import { goTo, hrefFor, migrateLegacyHash, useView } from './lib/urlState.js'
+import { schoolList } from './data/feeders.js'
+import { applyHeadMeta, metaFor } from './lib/seo.js'
+import { goTo, hrefFor, migrateLegacyHash, useUrlState, useView } from './lib/urlState.js'
 import Achievement from './views/Achievement.jsx'
 import Budget from './views/Budget.jsx'
 import FiscalView from './views/FiscalView.jsx'
@@ -38,6 +40,15 @@ export default function App() {
   const [fiscal, setFiscal] = useState(null)
   const [error, setError] = useState(null)
   const tab = useView(VIEW_IDS)
+  const [schoolParam] = useUrlState('school', null)
+
+  // Per-view title, description and canonical URL for search engines and link previews.
+  useEffect(() => {
+    // Matches functions/index.js: a school is named only when ?school= is a real school code.
+    const schools = data ? schoolList(data.meta.schools) : []
+    const school = tab === 'school' ? schools.find((s) => s.code === schoolParam) : null
+    applyHeadMeta(metaFor(tab, { school: school?.code, schoolName: school?.name }))
+  }, [tab, schoolParam, data])
 
   useEffect(() => {
     fetch('/data/brrsdData.json', { cache: 'no-cache' })
@@ -73,7 +84,7 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 pt-6 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>Independent civic dashboard · NJDOE 35-0555</p>
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--accent-ink)' }}>BR School Scorecard · Independent civic dashboard</p>
               <h1 className="text-2xl sm:text-3xl font-semibold mt-1">Bridgewater-Raritan Schools, by the Numbers</h1>
               <p className="text-sm text-secondary mt-1 max-w-2xl">
                 An easy way for Bridgewater-Raritan residents and parents to see how our schools rank against neighboring

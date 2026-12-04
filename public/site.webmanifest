@@ -1,0 +1,13 @@
+{
+  "name": "BR School Scorecard",
+  "short_name": "BR Scorecard",
+  "description": "Bridgewater-Raritan schools, by the numbers: test scores, rankings and spending from NJ Department of Education data.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#f6f5f2",
+  "theme_color": "#1c5cab",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

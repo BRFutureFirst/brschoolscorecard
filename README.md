@@ -97,6 +97,13 @@ The site is a static Vite build hosted free on Cloudflare Pages, connected to th
 
 Every push to `main`, including the monthly data commit from GitHub Actions, triggers a new deploy. The custom domain is attached under the Pages project's Custom domains settings.
 
+### Search and link previews
+
+- **Per-view metadata** lives in `src/lib/seo.js` (title, description, canonical URL for each `?view=`). The app updates the head as readers move between views, and `functions/index.js` (a Pages Function on `/` only) writes the same tags into the HTML on the server, so Facebook and other link previews show the right title for a shared view or school.
+- **Build plugin** `vite.seo.js` fills `#root` with a plain-HTML summary (headline figures, links to every view and school, sources) that React replaces on load, adds WebSite + Dataset JSON-LD, and writes `sitemap.xml` and `seo/schools.json` from `brrsdData.json`, so all of it refreshes with each monthly data run.
+- `public/robots.txt`, `public/404.html` (unknown paths return a real 404), `public/_headers` (`noindex` on `*.pages.dev`, long caching for `/assets/*`), icons and the share image (`public/og-image.png`, source `scripts/og-image.svg`).
+- After deploying, add the site to Google Search Console and Bing Webmaster Tools and submit `https://brschoolscorecard.com/sitemap.xml`.
+
 ## Budget figures
 
 Budget figures now load automatically from NJDOE's [User-Friendly Budget summaries](https://www.nj.gov/education/budget/ufb/) (`scripts/njdoe_ufb.py`). Each edition gives one year of audited actuals, the current year's revised budget and next year's proposed budget. Each year is shown at the most final stage available (proposed → revised → audited), and the stage is labeled in the dashboard. The budgets' per-pupil cost tables use the same indicators as the Taxpayers' Guide, so they extend Spending vs. Peers to the newest budget year. Those newest years have no state or group averages until NJDOE's next Taxpayers' Guide comes out. Full rows are in `public/data/exports/budget.csv`.

@@ -1,4 +1,26 @@
+# BR School Scorecard: public civic data. Search engines, AI assistants and agents are welcome.
+# Agent-friendly Markdown: https://brschoolscorecard.com/llms.txt
+# Data dictionary: https://brschoolscorecard.com/data/README.md
+
 User-agent: *
+Allow: /
+
+# AI search and assistant crawlers (listed explicitly so site-wide AI blocking defaults don't apply by mistake)
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Amazonbot
+User-agent: meta-externalagent
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://brschoolscorecard.com/sitemap.xml

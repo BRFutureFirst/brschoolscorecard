@@ -70,13 +70,32 @@ function staticHtml(d) {
   Suppressed small-group values are left blank, never estimated. Full datasets: ${EXPORTS.map((f) => `<a href="/data/exports/${f}.csv">${f}.csv</a>`).join(', ')}.</p>
   <p>An independent project, not affiliated with or endorsed by the Bridgewater-Raritan Regional School District.
   Questions: <a href="mailto:bridgewaterfuturefirst@gmail.com">bridgewaterfuturefirst@gmail.com</a>.</p>
+  <p>For AI assistants and agents: every view is available as Markdown (see <a href="/llms.txt">llms.txt</a>), with a
+  <a href="/data/README.md">data dictionary</a> for the downloads.</p>
   <noscript><p><strong>The interactive charts need JavaScript.</strong> The figures above and the CSV downloads work without it.</p></noscript>
 </div>`
 }
 
 function jsonLd(d) {
   const endYear = Number(String(d.meta.latestYear).slice(0, 4)) + 1
+  // The district and schools the site reports on (described, not represented: this is an independent site).
+  const district = {
+    '@type': 'EducationalOrganization',
+    '@id': `${SITE_URL}/#district`,
+    name: 'Bridgewater-Raritan Regional School District',
+    alternateName: 'BRRSD',
+    identifier: { '@type': 'PropertyValue', propertyID: 'NJDOE county-district code', value: TARGET },
+    areaServed: ['Bridgewater Township, New Jersey', 'Raritan Borough, New Jersey'],
+    address: { '@type': 'PostalAddress', addressLocality: 'Bridgewater', addressRegion: 'NJ', addressCountry: 'US' },
+    subOrganization: schoolList(d.meta.schools).map((s) => ({
+      '@type': 'School',
+      name: s.name,
+      identifier: { '@type': 'PropertyValue', propertyID: 'NJDOE school code', value: `${TARGET}-${s.code}` },
+      url: canonicalFor('school', s.code),
+    })),
+  }
   const graph = [
+    district,
     {
       '@type': 'WebSite',
       '@id': `${SITE_URL}/#website`,
@@ -85,6 +104,7 @@ function jsonLd(d) {
       alternateName: ['brschoolscorecard.com', 'Bridgewater-Raritan Schools, by the Numbers'],
       description: VIEW_META.overview.description,
       inLanguage: 'en-US',
+      about: { '@id': `${SITE_URL}/#district` },
       creator: { '@type': 'Person', name: 'Inderpreet Banga' },
     },
     {
@@ -95,6 +115,7 @@ function jsonLd(d) {
       url: `${SITE_URL}/`,
       keywords: ['Bridgewater-Raritan', 'BRRSD', 'New Jersey schools', 'NJSLA', 'test scores', 'school spending', 'Somerset County'],
       isAccessibleForFree: true,
+      about: { '@id': `${SITE_URL}/#district` },
       creator: { '@type': 'Person', name: 'Inderpreet Banga' },
       isBasedOn: [
         'https://www.nj.gov/education/spr/download/',
@@ -107,7 +128,9 @@ function jsonLd(d) {
       distribution: [
         ...EXPORTS.map((f) => ({ '@type': 'DataDownload', encodingFormat: 'text/csv', contentUrl: `${SITE_URL}/data/exports/${f}.csv` })),
         { '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/data/brrsdData.json` },
+        { '@type': 'DataDownload', encodingFormat: 'text/markdown', contentUrl: `${SITE_URL}/llms-full.txt`, description: 'All figures as Markdown' },
       ],
+      subjectOf: { '@type': 'CreativeWork', name: 'Data dictionary', encodingFormat: 'text/markdown', url: `${SITE_URL}/data/README.md` },
     },
   ]
   return `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>`

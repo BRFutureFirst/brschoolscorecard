@@ -66,11 +66,12 @@ export function metaFor(view, { school, schoolName } = {}) {
     title = `${schoolName} Test Scores & Results`
     description = `${schoolName} (Bridgewater-Raritan): NJ state test results by grade vs. the state average, trends since 2018-19, student growth, chronic absenteeism and where students go next.`
   }
-  return { title: `${title}${SUFFIX}`, description, url: canonicalFor(view, school) }
+  const md = view === 'school' && school ? `/md/school-${school}.md` : `/md/${VIEW_META[view] ? view : 'overview'}.md`
+  return { title: `${title}${SUFFIX}`, description, url: canonicalFor(view, school), md }
 }
 
 /** Point the document head at the current view (Google renders JS, so each view gets its own title). */
-export function applyHeadMeta({ title, description, url }) {
+export function applyHeadMeta({ title, description, url, md }) {
   if (typeof document === 'undefined') return
   document.title = title
   const set = (selector, make, attr, value) => {
@@ -90,4 +91,9 @@ export function applyHeadMeta({ title, description, url }) {
   set('meta[name="twitter:title"]', meta('twitter:title'), 'content', title)
   set('meta[name="twitter:description"]', meta('twitter:description'), 'content', description)
   set('link[rel="canonical"]', () => { const l = document.createElement('link'); l.rel = 'canonical'; return l }, 'href', url)
+  if (md) {
+    set('link[rel="alternate"][type="text/markdown"]', () => {
+      const l = document.createElement('link'); l.rel = 'alternate'; l.type = 'text/markdown'; return l
+    }, 'href', md)
+  }
 }
